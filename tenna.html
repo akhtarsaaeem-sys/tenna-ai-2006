@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tenna AI - 2006 Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<style>
+  body { 
+    margin: 0; height: 100vh; background-color: #000; 
+    display: flex; justify-content: center; align-items: center; 
+    font-family: Tahoma, sans-serif; overflow: hidden; 
+    cursor: url('https://win98icons.alexmeub.com/icons/png/arrow-0.png'), auto;
+  }
+
+  @keyframes crt-turn-on {
+    0% { transform: scale(1, 0.001); filter: brightness(10); opacity: 0; }
+    40% { transform: scale(1, 0.001); filter: brightness(10); opacity: 1; }
+    100% { transform: scale(1, 1); filter: brightness(1); opacity: 1; }
+  }
+
+  .xp-window { 
+    width: 680px; height: 750px; background-color: #ECE9D8; 
+    border: 3px solid #0058e6; border-radius: 8px 8px 0 0; 
+    box-shadow: 2px 2px 10px rgba(0,0,0,0.5); display: flex; flex-direction: column; 
+    transition: height 0.3s ease; overflow: hidden;
+    animation: crt-turn-on 0.6s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  }
+
+  .title-bar { 
+    background: linear-gradient(to bottom, #0058e6, #3a93ff, #0058e6); 
+    padding: 6px 10px; display: flex; justify-content: space-between; 
+    align-items: center; color: white; font-weight: bold; font-size: 14px; 
+    user-select: none;
+  }
+  .title-buttons button { 
+    width: 24px; height: 24px; margin-left: 2px; font-weight: bold; 
+    border: 1px solid white; border-radius: 3px; color: white; cursor: pointer; 
+  }
+  .btn-minimize { background-color: #2864C6; }
+  .btn-maximize { background-color: #999; color: #ccc; cursor: not-allowed; } 
+  .btn-close { background-color: #E24639; }
+
+  .menu-bar {
+    background-color: #ECE9D8; border-bottom: 1px solid #aca899;
+    padding: 4px 10px; font-size: 13px; display: flex; gap: 15px; align-items: center;
+  }
+  .menu-item { cursor: pointer; padding: 4px 6px; border-radius: 3px; }
+  .menu-item:hover { background-color: #316AC5; color: white; }
+  .menu-bar select { font-size: 12px; font-family: Tahoma; background: #ECE9D8; border: 1px solid #aca899; padding: 2px; }
+
+  .window-content { 
+    padding: 12px; flex-grow: 1; display: flex; flex-direction: column; 
+    border-left: 1px solid #fff; border-right: 1px solid #aca899; border-bottom: 1px solid #aca899; 
+    min-height: 0;
+  }
+
+  @keyframes flicker {
+    0% { opacity: 0.95; }
+    50% { opacity: 0.85; }
+    100% { opacity: 0.95; }
+  }
+
+  .robot-area { 
+    height: 220px; background-color: #000; border: 2px inset #aca899; 
+    margin-bottom: 8px; display: flex; justify-content: center; align-items: center; 
+    position: relative; overflow: hidden; flex-shrink: 0;
+  }
+  
+  #robot-avatar { 
+    height: 100%; object-fit: contain; 
+    filter: contrast(1.3) saturate(0.7) sepia(0.2); 
+  }
+
+  .robot-area::before {
+    content: " "; display: block; position: absolute; top: 0; left: 0; bottom: 0; right: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.4) 50%);
+    background-size: 100% 4px; pointer-events: none; z-index: 2;
+  }
+  
+  .robot-area::after {
+    content: " "; display: block; position: absolute; top: 0; left: 0; bottom: 0; right: 0;
+    background: radial-gradient(circle, rgba(0,0,0,0) 50%, rgba(0,0,0,0.8) 100%);
+    pointer-events: none; z-index: 3;
+    animation: flicker 0.15s infinite;
+  }
+
+  .chat-log { 
+    flex: 1; min-height: 0; background-color: #fff; border: 2px inset #aca899; 
+    padding: 10px; overflow-y: auto; margin-bottom: 8px; 
+    font-family: Tahoma, sans-serif; font-size: 14px; 
+  }
+
+  .typing-indicator { font-size: 11px; color: #888; font-style: italic; margin-bottom: 5px; display: none; flex-shrink: 0; }
+
+  .input-area { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+  .input-area input { flex-grow: 1; padding: 6px; border: 2px inset #aca899; font-family: Tahoma; font-size: 14px;}
+  .input-area button { 
+    padding: 6px 15px; font-family: Tahoma; background-color: #ECE9D8; 
+    border: 2px outset #fff; cursor: pointer; font-weight: bold; font-size: 13px;
+  }
+  .input-area button:active { border: 2px inset #aca899; }
+  .btn-attach { padding: 6px !important; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="xp-window" id="main-window">
+  <div class="title-bar" ondblclick="toggleRollUp()">
+    <span>🤖 Tenna AI - Beta 1.0</span>
+    <div class="title-buttons">
+      <button class="btn-minimize" onclick="toggleRollUp()">_</button>
+      <button class="btn-maximize" disabled>□</button>
+      <button class="btn-close" onclick="window.close()">X</button>
+    </div>
+  </div>
+  
+  <div class="menu-bar">
+    <div class="menu-item" onclick="toggleMusic()">🎵 BGM: <span id="bgm-status">OFF</span></div>
+    <div class="menu-item" onclick="toggleTTS()">🗣️ Voice: <span id="tts-status">ON</span></div>
+    <div class="menu-item" onclick="resetApiKey()">🔑 Key</div>
+    <div class="menu-item" onclick="clearHistory()">🗑️ Clear</div>
+    
+    <div style="margin-left: auto; display: flex; gap: 10px; align-items: center;">
+      <div>
+        CPU: 
+        <select id="model-select">
+          <option value="offline-demo">Offline Demo (No Key Needed)</option>
+          <option value="gemini-1.5-flash">Flash 1.5 (Real AI)</option>
+          <option value="gemini-1.5-flash-8b">Flash 8B (Real AI)</option>
+          <option value="gemini-pro">Pro 1.0 (Real AI)</option>
+        </select>
+      </div>
+      <div>
+        Font: 
+        <select id="font-select" onchange="changeFont()">
+          <option value="Tahoma">Tahoma</option>
+          <option value="'Comic Sans MS', cursive">Comic Sans</option>
+          <option value="'VT323', monospace">Pixel</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  
+  <div class="window-content">
+    <div class="robot-area">
+      <img id="robot-avatar" src="idol.jpg" alt="Tenna">
+    </div>
+    
+    <div class="chat-log" id="chat-log"></div>
+    <div class="typing-indicator" id="typing-indicator">Tenna is computing...</div>
+    
+    <div class="input-area">
+      <button class="btn-attach" onclick="triggerModemCrash()">📎 Attach</button>
+      <input type="text" id="user-input" placeholder="Type a message...">
+      <button onclick="triggerTenna()">SEND</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let API_KEY = localStorage.getItem("tenna_api_key");
+
+  function requestApiKey() {
+      // Don't bug them for a key if they are just running the demo
+      if (document.getElementById("model-select").value === "offline-demo") return;
+
+      if (!API_KEY || API_KEY === "null" || API_KEY.trim() === "") {
+          API_KEY = prompt("LICENSE REQUIRED: Enter your Google AI Studio Key.", "");
+          if (API_KEY) {
+              localStorage.setItem("tenna_api_key", API_KEY);
+          } else {
+              chatLog.innerHTML += `<div><span style="color:red"><b>System:</b> ERROR - License Key required for Real AI. Click '🔑 Key' to try again.</span></div>`;
+          }
+      }
+  }
+
+  function resetApiKey() {
+      localStorage.removeItem("tenna_api_key");
+      API_KEY = null;
+      requestApiKey();
+  }
+
+  let audioCtx;
+  let isMusicPlaying = false;
+  let bgmInterval;
+  let useTTS = true;
+
+  function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playStartupSound() {
+      initAudio();
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc1.type = 'square'; osc2.type = 'square';
+      osc1.frequency.setValueAtTime(440, audioCtx.currentTime); 
+      osc2.frequency.setValueAtTime(554.37, audioCtx.currentTime); 
+      osc1.connect(gain); osc2.connect(gain);
+      gain.connect(audioCtx.destination);
+      gain.gain.setValueAtTime(0, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.05, audioCtx.currentTime + 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.5);
+      osc1.start(); osc2.start();
+      osc1.stop(audioCtx.currentTime + 1.5); osc2.stop(audioCtx.currentTime + 1.5);
+  }
+
+  function playBeep(freq, duration) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = freq;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      gain.gain.setValueAtTime(0.02, audioCtx.currentTime); 
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function toggleMusic() {
+      initAudio();
+      isMusicPlaying = !isMusicPlaying;
+      document.getElementById('bgm-status').innerText = isMusicPlaying ? 'ON' : 'OFF';
+
+      if (isMusicPlaying) {
+          const notes = [220, 261.63, 329.63, 261.63]; 
+          let step = 0;
+          bgmInterval = setInterval(() => {
+              playBeep(notes[step % 4], 0.2);
+              step++;
+          }, 350);
+      } else {
+          clearInterval(bgmInterval);
+      }
+  }
+
+  const robotAvatar = document.getElementById("robot-avatar");
+  const chatLog = document.getElementById("chat-log");
+  const inputField = document.getElementById("user-input");
+
+  window.onload = () => {
+      setTimeout(() => {
+          playStartupSound();
+          loadHistory();
+      }, 500);
+  };
+
+  function toggleRollUp() { document.getElementById('main-window').classList.toggle('rolled-up'); }
+  function triggerModemCrash() { alert("FATAL ERROR: Your 56k modem cannot handle files larger than 12KB. Connection saturated."); }
+  function toggleTTS() { useTTS = !useTTS; document.getElementById('tts-status').innerText = useTTS ? 'ON' : 'OFF'; }
+  
+  function changeFont() {
+      const font = document.getElementById('font-select').value;
+      inputField.style.fontFamily = font;
+      chatLog.style.fontFamily = font;
+  }
+
+  function loadHistory() {
+      const hist = localStorage.getItem("tennaChat");
+      if(hist) {
+          chatLog.innerHTML = hist;
+      } else {
+          chatLog.innerHTML = `<div><b>System:</b> Connected at 56kbps. Tenna is online.</div>`;
+      }
+      chatLog.scrollTop = chatLog.scrollHeight;
+  }
+  
+  function saveHistory() { localStorage.setItem("tennaChat", chatLog.innerHTML); }
+
+  function clearHistory() {
+      if(confirm("Delete chat logs?")) {
+          localStorage.removeItem("tennaChat");
+          chatLog.innerHTML = `<div><b>System:</b> History cleared.</div>`;
+      }
+  }
+
+  function parseEmoticons(text) {
+      return text.replace(/:\)/g, '😊').replace(/:\(/g, '😢').replace(/:D/g, '😃').replace(/:P/g, '😛');
+  }
+
+  function speakText(text) {
+      if(!useTTS) return;
+      window.speechSynthesis.cancel(); 
+      const cleanText = text.replace(/\[.*?\]/g, ''); 
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.pitch = 0.1; utterance.rate = 0.9;
+      window.speechSynthesis.speak(utterance);
+  }
+
+  function setPoseBySentiment(replyText) {
+      if (replyText.includes("[ANGRY]")) robotAvatar.src = "angry.jpg";
+      else if (replyText.includes("[SAD]")) robotAvatar.src = "sad.jpg";
+      else if (replyText.includes("[EXCITED]")) robotAvatar.src = "excited.jpg";
+      else if (replyText.includes("[THINKING]")) robotAvatar.src = "thinking.jpg";
+      else robotAvatar.src = "idol.jpg"; 
+  }
+
+  // ==========================================
+  // HYBRID AI LOGIC (MOCK DEMO + REAL API)
+  // ==========================================
+  async function askRealAI(promptText) {
+      const selectedModel = document.getElementById("model-select").value;
+
+      // --- OFFLINE PRESENTATION MODE ---
+      if (selectedModel === "offline-demo") {
+          const mockReplies = [
+              "I am processing that on my Pentium III right now. Give me a second. [THINKING]",
+              "Wow, did you really just ask me that? My 56k modem is crying. [SAD]",
+              "ERROR 404: Motivation not found. Ask me something else. [ANGRY]",
+              "Okay, that actually makes sense. You win this round. CORRECT! [EXCITED]",
+              "I am Tenna, the pinnacle of 2006 technology. Bow before my widgets. [IDLE]"
+          ];
+          
+          // Simulate real network delay for the judges
+          await new Promise(resolve => setTimeout(resolve, 1200)); 
+          
+          // Pick a random reply or trigger confetti if they type 'test'
+          if (promptText.toLowerCase().includes("test")) return "Test successful. Systems nominal. CORRECT! [EXCITED]";
+          return mockReplies[Math.floor(Math.random() * mockReplies.length)];
+      }
+
+      // --- REAL API MODE ---
+      if (!API_KEY) {
+          requestApiKey();
+          return "CRITICAL ERROR: No License Key found.";
+      }
+
+      const safePrompt = "You are Tenna, a sarcastic 2006 AI assistant running on a Pentium III. Keep answers short. You have a 5% chance to glitch. Tag your emotional state at the VERY END using exactly: [IDLE], [SAD], [ANGRY], [EXCITED], or [THINKING].\n\nUser says: " + promptText;
+
+      try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${API_KEY}`;
+          const response = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ parts: [{ text: safePrompt }] }] })
+          });
+
+          const data = await response.json();
+
+          if (!data.error && data.candidates && data.candidates[0]) {
+              return data.candidates[0].content.parts[0].text;
+          } else {
+              return `API REJECTED (${selectedModel}): ${data.error.message} [ANGRY]`;
+          }
+      } catch (error) {
+          return `NETWORK ERROR: ${error.message} [SAD]`;
+      }
+  }
+
+  async function triggerTenna() {
+      let userMessage = inputField.value.trim();
+      if (!userMessage) return;
+
+      userMessage = parseEmoticons(userMessage);
+      chatLog.innerHTML += `<div><br><span style="color:blue">You:</span> ${userMessage}</div>`;
+      inputField.value = "";
+      saveHistory();
+      chatLog.scrollTop = chatLog.scrollHeight;
+
+      robotAvatar.src = "thinking.jpg";
+      document.getElementById('typing-indicator').style.display = 'block';
+      
+      const aiReplyRaw = await askRealAI(userMessage);
+      
+      document.getElementById('typing-indicator').style.display = 'none';
+
+      const aiReplyClean = parseEmoticons(aiReplyRaw.replace(/\[.*?\]/g, '')); 
+      setPoseBySentiment(aiReplyRaw);
+      speakText(aiReplyRaw);
+
+      chatLog.innerHTML += `<div><span style="color:red">Tenna:</span> ${aiReplyClean}</div>`;
+      saveHistory();
+      chatLog.scrollTop = chatLog.scrollHeight;
+
+      if (aiReplyRaw.includes("CORRECT")) {
+          confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+      }
+
+      setTimeout(() => {
+          robotAvatar.src = "idol.jpg";
+      }, Math.max(3000, aiReplyClean.length * 60));
+  }
+
+  inputField.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") triggerTenna();
+  });
+
+</script>
+</body>
+</html>
